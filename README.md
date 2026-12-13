@@ -24,7 +24,7 @@ Other plugins can optionally extend it through the public API.
 
 ## Install
 
-1. Download `Hexalon.jar` from the [latest release](https://github.com/gamingto12/Hexalon/releases/latest) and
+1. Download `Hexalon.jar` from the [latest release](https://github.com/HexalonMC/Hexalon/releases/latest) and
    place it in the server's `plugins/` folder.
 2. Start the server once, then stop it to create `plugins/Hexalon/config.yml`.
 3. Create and invite a Discord bot, then set its token, server ID, and chat channel ID in the config.
@@ -48,5 +48,5 @@ Build with JDK 25 using `./gradlew clean build` (Windows: `gradlew.bat clean bui
 `build/libs/Hexalon.jar`.
 
 Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). Report bugs and request features in the
-[GitHub issue tracker](https://github.com/gamingto12/Hexalon/issues); include relevant server and plugin logs
+[GitHub issue tracker](https://github.com/HexalonMC/Hexalon/issues); include relevant server and plugin logs
 when reporting a bug.

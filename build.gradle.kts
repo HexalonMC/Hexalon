@@ -111,7 +111,7 @@ publishing {
             pom {
                 name.set("Hexalon API")
                 description.set("Public API of the Hexalon Discord bridge for Paper")
-                url.set("https://github.com/gamingto12/Hexalon")
+                url.set("https://github.com/HexalonMC/Hexalon")
                 licenses {
                     license {
                         name.set("GNU General Public License v3.0")
@@ -145,7 +145,7 @@ publishing {
             pom {
                 name.set("Hexalon Minecraft API")
                 description.set("Paper command and listener helpers from Hexalon. No Discord dependency; meant to be shaded and relocated.")
-                url.set("https://github.com/gamingto12/Hexalon")
+                url.set("https://github.com/HexalonMC/Hexalon")
                 licenses {
                     license {
                         name.set("GNU General Public License v3.0")

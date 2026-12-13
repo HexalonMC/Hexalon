@@ -17,7 +17,7 @@
 
 ## Install and configure Hexalon
 
-1. Download `Hexalon.jar` from the [latest release](https://github.com/gamingto12/Hexalon/releases/latest)
+1. Download `Hexalon.jar` from the [latest release](https://github.com/HexalonMC/Hexalon/releases/latest)
    and put it in your server's `plugins/` folder.
 2. Start the server once so `plugins/Hexalon/config.yml` is created, then stop it.
 3. Enable Discord's **Developer Mode** (User Settings → Advanced). Right-click your server and channels and

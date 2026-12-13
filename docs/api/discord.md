@@ -3,7 +3,7 @@
 The Discord API is published as `me.gamingto12:hexalon-api` to
 [`https://gamingto12.me/maven`](https://gamingto12.me/maven). Use `compileOnly` / `provided`: Hexalon is
 already on the server, so do not shade the API into your plugin. The artifact brings Discord4J along as a
-transitive dependency. Replace `1.3.0` below with the [latest release](https://github.com/gamingto12/Hexalon/releases/latest).
+transitive dependency. Replace `1.3.0` below with the [latest release](https://github.com/HexalonMC/Hexalon/releases/latest).
 Only tagged releases are published. Source jars are published alongside the artifact.
 
 ## Add the dependency
