@@ -37,7 +37,7 @@ public final class UpdateChecker
     private static final URI VERSION_URI = URI.create("https://gamingto12.me/hexalon");
     private static final URI WEBSITE_JAR_URI = URI.create("https://gamingto12.me/Hexalon.jar");
     private static final URI GITHUB_JAR_URI = URI.create(
-            "https://github.com/gamingto12/Hexalon/releases/latest/download/Hexalon.jar");
+            "https://github.com/HexalonMC/Hexalon/releases/latest/download/Hexalon.jar");
     private static final long CHECK_INTERVAL_TICKS = 60L * 60 * 20;
     private static final long MAX_JAR_BYTES = 64L * 1024 * 1024;
     private static final HttpClient HTTP = HttpClient.newBuilder()
