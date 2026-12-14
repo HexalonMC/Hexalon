@@ -1,40 +1,33 @@
 # Contributing to Hexalon
 
-Thanks for your interest in contributing to Hexalon.
+Thanks for helping out. Hexalon is a small project, so the process is light.
 
-## How to contribute
+## Where to go
 
-- Open an issue before starting a feature or other substantial change so the maintainer can confirm the
-  direction. Contributions should be broadly useful to Hexalon users, rather than tailored to one server or
-  contributor's private setup.
-- Keep changes focused and easy to review.
-- Follow the existing code style and project structure.
-- Test your changes locally before submitting a pull request.
-- Include a clear description of what changed and why.
-
-## API, documentation, and workflows
-
-The public API is used by other plugins, so compatibility matters. Discuss API additions and behavior changes
-in an issue before implementing them. Prefer compatible additions; do not make a breaking API change without
-the maintainer's explicit agreement on the design and release plan.
-
-Documentation changes also need prior discussion and maintainer approval. Please report an error or suggest a
-change in an issue before opening a documentation pull request.
-
-Do not submit changes to files under `.github/workflows/` unless the maintainer has requested or approved the
-change in advance.
+| I want to... | Go to |
+| --- | --- |
+| Get help or ask a question | [Discord](https://gamingto12.me/discord) |
+| Report a bug or suggest a feature | [GitHub issue](https://github.com/gamingto12/Hexalon/issues/new/choose) |
+| Report a security problem | See [SECURITY.md](SECURITY.md). Do not open a public issue |
+| Send a code change | Pull request, see below |
 
 ## Pull requests
 
-- Create a branch for your work.
-- Keep commit messages clear and specific.
-- Submit a pull request with a brief summary, testing notes, and any relevant screenshots or logs.
-- Be open to feedback and iterate on the review.
-- All pull requests require maintainer review before merge.
+1. For anything larger than a small fix, open an issue or ask on Discord first so we agree on the direction.
+2. Branch from `main`, keep the change focused, and keep unrelated reformatting out of it.
+3. Follow the existing style: Allman braces, no wildcard imports, and Javadoc on public API.
+4. Build with `./gradlew clean build` (JDK 25) and try the change on a Paper server.
+5. Fill in the pull request template. Be ready to iterate on review comments.
 
-## Direct contact
+## Ground rules for the public API
 
-For questions, suggestions, or urgent issues, contact:
+Anything in `me.gamingto12.api` is public and other plugins depend on it, so:
 
-- Discord: gamingto12
-- Email: me@gamingto12.me
+- Don't remove or change the signature of an existing method. Deprecate it and add a new one.
+- Keep `me.gamingto12.api.minecraft` free of any Discord or Hexalon dependency. It is shaded into other plugins.
+- Add an entry to the README when you add API.
+
+## Example modules
+
+The example modules are there to be read and copied. They are **not** held to the rules above: no style requirements, no
+tests, and no review process beyond keeping them compiling. Fixes that make an example clearer are always welcome.
