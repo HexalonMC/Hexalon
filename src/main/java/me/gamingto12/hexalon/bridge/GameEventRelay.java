@@ -3,6 +3,7 @@ package me.gamingto12.hexalon.bridge;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Supplier;
 
 import me.gamingto12.api.HexalonApi;
 import me.gamingto12.api.event.DiscordReadyEvent;
@@ -24,13 +25,18 @@ public final class GameEventRelay
     private static final Duration STOP_MESSAGE_TIMEOUT = Duration.ofSeconds(5);
 
     private final Logger logger;
-    private final HexalonConfig config;
+    private final Supplier<Settings> settings;
     private final HexalonApi api;
 
     public GameEventRelay(Logger logger, HexalonConfig config, HexalonApi api)
     {
+        this(logger, config::settings, api);
+    }
+
+    GameEventRelay(Logger logger, Supplier<Settings> settings, HexalonApi api)
+    {
         this.logger = logger;
-        this.config = config;
+        this.settings = settings;
         this.api = api;
     }
 
@@ -38,11 +44,11 @@ public final class GameEventRelay
     @SuppressWarnings("unused")
     public void onDiscordReady(DiscordReadyEvent event)
     {
-        String chat = config.settings().chat().channel();
-        if (api.channels().id(chat).isEmpty())
+        final String channel = settings.get().gameEvents().channel();
+        if (api.channels().id(channel).isEmpty())
         {
-            logger.warn("Discord connected, but channel '{}' is not set under discord.channels "
-                    + "(expected '{}-id').", chat, chat);
+            logger.warn("Discord connected, but game-events.channel '{}' is not set under discord.channels "
+                    + "(expected '{}-id').", channel, channel);
             return;
         }
         announce(GameEventType.SERVER_START, null, Map.of());
@@ -69,12 +75,12 @@ public final class GameEventRelay
     {
         if (!api.isConnected())
             return;
-        String message = prepare(GameEventType.SERVER_STOP, null, Map.of());
-        if (message == null)
+        final GameEventMessagePreProcessEvent event = prepareEvent(GameEventType.SERVER_STOP, null, Map.of());
+        if (event == null || event.isCancelled() || event.getMessage().isBlank())
             return;
         try
         {
-            api.channels().send(config.settings().gameEvents().channel(), message).block(STOP_MESSAGE_TIMEOUT);
+            api.channels().send(event.getChannel(), event.getMessage()).block(STOP_MESSAGE_TIMEOUT);
         }
         catch (RuntimeException error)
         {
@@ -84,32 +90,38 @@ public final class GameEventRelay
 
     private void announce(GameEventType type, @Nullable Player player, Map<String, String> extra)
     {
-        String message = prepare(type, player, extra);
-        if (message == null)
-            return;
-
-        var event = api.events().call(new GameEventMessagePreProcessEvent(
-                type, player, config.settings().gameEvents().channel(), message));
-        if (event.isCancelled() || event.getMessage().isBlank())
+        final GameEventMessagePreProcessEvent event = prepareEvent(type, player, extra);
+        if (event == null || event.isCancelled() || event.getMessage().isBlank())
             return;
 
         api.channels().send(event.getChannel(), event.getMessage()).subscribe(null,
                 error -> logger.warn("Could not send a {} message to Discord", type, error));
     }
 
+    private @Nullable GameEventMessagePreProcessEvent prepareEvent(GameEventType type, @Nullable Player player,
+                                                                    Map<String, String> extra)
+    {
+        final String message = prepare(type, player, extra);
+        if (message == null)
+            return null;
+
+        return api.events().call(new GameEventMessagePreProcessEvent(
+                type, player, settings.get().gameEvents().channel(), message));
+    }
+
     /** @return the formatted message, or {@code null} if this event type is disabled. */
     private @Nullable String prepare(GameEventType type, @Nullable Player player, Map<String, String> extra)
     {
-        Settings settings = config.settings();
-        Settings.GameEvent event = settings.gameEvents().get(type);
+        final Settings currentSettings = settings.get();
+        final Settings.GameEvent event = currentSettings.gameEvents().get(type);
         if (!event.enabled() || event.format().isBlank())
             return null;
 
-        Map<String, String> values = new HashMap<>(extra);
+        final Map<String, String> values = new HashMap<>(extra);
         if (player != null)
         {
-            PlayerNames names = PlayerNames.of(player);
-            values.put("player", escape(names.preferred(settings.chat().useDisplayName())));
+            final PlayerNames names = PlayerNames.of(player);
+            values.put("player", escape(names.preferred(currentSettings.chat().useDisplayName())));
             values.put("username", escape(names.username()));
             values.put("displayname", escape(names.displayName()));
         }
@@ -118,6 +130,6 @@ public final class GameEventRelay
 
     private String escape(String text)
     {
-        return config.settings().chat().escapeMarkdown() ? DiscordText.escapeMarkdown(text) : text;
+        return settings.get().chat().escapeMarkdown() ? DiscordText.escapeMarkdown(text) : text;
     }
 }

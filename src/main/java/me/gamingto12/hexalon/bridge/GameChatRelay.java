@@ -41,13 +41,14 @@ public final class GameChatRelay
         if (message.isBlank())
             return;
 
-        Settings.Chat chat = config.settings().chat();
+        final Settings.Chat chat = config.settings().chat();
+        final PlayerNames names = PlayerNames.of(player);
         var event = api.events().call(new GameChatMessagePreProcessEvent(player, chat.channel(), message));
         if (event.isCancelled() || event.getMessage().isBlank())
             return;
 
-        String channel = event.getChannel();
-        String text = chat.escapeMarkdown() ? DiscordText.escapeMarkdown(event.getMessage()) : event.getMessage();
+        final String channel = event.getChannel();
+        final String text = chat.escapeMarkdown() ? DiscordText.escapeMarkdown(event.getMessage()) : event.getMessage();
 
         if (api.webhooks().isEnabled())
         {
@@ -56,19 +57,17 @@ public final class GameChatRelay
                 if (error == null)
                     return;
                 warnWebhookFailure(error);
-                sendPlain(channel, player, text);
+                sendPlain(channel, names, chat, text);
             });
         }
         else
-            sendPlain(channel, player, text);
+            sendPlain(channel, names, chat, text);
     }
 
-    private void sendPlain(String channel, Player player, String escapedMessage)
+    private void sendPlain(String channel, PlayerNames names, Settings.Chat chat, String escapedMessage)
     {
-        Settings.Chat chat = config.settings().chat();
-        PlayerNames names = PlayerNames.of(player);
-        String shownName = names.preferred(chat.useDisplayName());
-        String content = Placeholders.apply(chat.format(), Map.of(
+        final String shownName = names.preferred(chat.useDisplayName());
+        final String content = Placeholders.apply(chat.format(), Map.of(
                 "player", chat.escapeMarkdown() ? DiscordText.escapeMarkdown(shownName) : shownName,
                 "username", names.username(),
                 "displayname", names.displayName(),

@@ -1,29 +1,27 @@
-package me.gamingto12.hexalon.minecraft;
+package me.gamingto12.hexalon.minecraft.command;
 
 import java.util.List;
 
-import me.gamingto12.api.minecraft.command.HexalonCommand;
-import org.bukkit.command.CommandSender;
-
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import me.gamingto12.api.BuildInfo;
 import me.gamingto12.api.HexalonApi;
+import me.gamingto12.api.minecraft.command.HexalonCommand;
 import me.gamingto12.api.minecraft.command.annotation.CommandParameters;
 import me.gamingto12.hexalon.Hexalon;
 import me.gamingto12.hexalon.util.Text;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import org.bukkit.command.CommandSender;
 
 /** The {@code /hexalon} command, built on the same {@link HexalonCommand} API that other plugins can use. */
 @CommandParameters(name = "hexalon", description = "Hexalon plugin commands", usage = "/<command> [help|invite|status|reload|broadcast]")
-public final class HexalonCMD extends HexalonCommand<Hexalon>
+public final class HexalonRootCommand extends HexalonCommand<Hexalon>
 {
     private final HexalonApi api;
     private final BuildInfo build;
 
-    public HexalonCMD(Hexalon hexalon, HexalonApi api, BuildInfo build)
+    public HexalonRootCommand(Hexalon hexalon, HexalonApi api, BuildInfo build)
     {
         super(hexalon);
         this.api = api;

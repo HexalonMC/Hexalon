@@ -1,18 +1,17 @@
-package me.gamingto12.hexalon.minecraft;
+package me.gamingto12.hexalon.minecraft.listener;
 
+import io.papermc.paper.event.player.AsyncChatEvent;
 import me.gamingto12.api.minecraft.listener.HexalonListener;
+import me.gamingto12.hexalon.Hexalon;
 import me.gamingto12.hexalon.bridge.GameChatRelay;
 import me.gamingto12.hexalon.bridge.GameEventRelay;
+import me.gamingto12.hexalon.util.Text;
 import org.bukkit.GameRules;
-import me.gamingto12.hexalon.Hexalon;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
-
-import io.papermc.paper.event.player.AsyncChatEvent;
-import me.gamingto12.hexalon.util.Text;
 
 /** Bukkit-side entry point: turns server events into Discord messages via the relays. */
 public final class MinecraftListener extends HexalonListener<Hexalon>

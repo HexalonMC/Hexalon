@@ -19,20 +19,24 @@ import me.gamingto12.api.event.ListenerPriority;
 import me.gamingto12.api.event.Subscribe;
 
 /** Reflection-based {@link EventBus}. Handlers run in priority order, then registration order. */
-public final class SimpleEventBus implements EventBus {
+public final class SimpleEventBus implements EventBus
+{
     private record Handler(Plugin owner, Object listener, Method method, Class<?> eventType,
-                           ListenerPriority priority, boolean ignoreCancelled) {
+                           ListenerPriority priority, boolean ignoreCancelled)
+    {
     }
 
     private final Logger logger;
     private final List<Handler> handlers = new CopyOnWriteArrayList<>();
 
-    public SimpleEventBus(Logger logger) {
+    public SimpleEventBus(Logger logger)
+    {
         this.logger = logger;
     }
 
     @Override
-    public void subscribe(Plugin owner, Object listener) {
+    public void subscribe(Plugin owner, Object listener)
+    {
         Objects.requireNonNull(owner, "owner");
         Objects.requireNonNull(listener, "listener");
 
@@ -40,8 +44,10 @@ public final class SimpleEventBus implements EventBus {
             return;
 
         List<Handler> found = new ArrayList<>();
-        for (Class<?> type = listener.getClass(); type != null && type != Object.class; type = type.getSuperclass()) {
-            for (Method method : type.getDeclaredMethods()) {
+        for (Class<?> type = listener.getClass(); type != null && type != Object.class; type = type.getSuperclass())
+        {
+            for (Method method : type.getDeclaredMethods())
+            {
                 Subscribe annotation = method.getAnnotation(Subscribe.class);
                 if (annotation == null || method.isBridge() || method.isSynthetic())
                     continue;
@@ -58,7 +64,8 @@ public final class SimpleEventBus implements EventBus {
             }
         }
 
-        if (found.isEmpty()) {
+        if (found.isEmpty())
+        {
             logger.warn("{} subscribed {} but it has no @Subscribe methods.", owner.getName(),
                     listener.getClass().getName());
             return;
@@ -69,29 +76,38 @@ public final class SimpleEventBus implements EventBus {
     }
 
     @Override
-    public void unsubscribe(Object listener) {
+    public void unsubscribe(Object listener)
+    {
         handlers.removeIf(handler -> handler.listener() == listener);
     }
 
     @Override
-    public void unsubscribeAll(Plugin owner) {
+    public void unsubscribeAll(Plugin owner)
+    {
         handlers.removeIf(handler -> handler.owner() == owner);
     }
 
     @Override
-    public <T extends HexalonEvent> T call(T event) {
-        for (Handler handler : handlers) {
+    public <T extends HexalonEvent> T call(T event)
+    {
+        for (Handler handler : handlers)
+        {
             if (!handler.eventType().isInstance(event))
                 continue;
             if (handler.ignoreCancelled() && event instanceof CancellableEvent cancellable && cancellable.isCancelled())
                 continue;
 
-            try {
+            try
+            {
                 handler.method().invoke(handler.listener(), event);
-            } catch (InvocationTargetException error) {
+            }
+            catch (InvocationTargetException error)
+            {
                 logger.error("{} threw an exception while handling {}", handler.owner().getName(),
                         event.getClass().getSimpleName(), error.getCause());
-            } catch (IllegalAccessException error) {
+            }
+            catch (IllegalAccessException error)
+            {
                 logger.error("Could not invoke {}", handler.method(), error);
             }
         }

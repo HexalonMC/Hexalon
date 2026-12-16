@@ -1,30 +1,28 @@
-package me.gamingto12.hexalon.minecraft;
+package me.gamingto12.hexalon.minecraft.command;
 
 import java.util.UUID;
 
-import me.gamingto12.api.minecraft.command.HexalonCommand;
-import org.bukkit.Bukkit;
-import org.bukkit.OfflinePlayer;
-import org.bukkit.command.CommandSender;
-import org.bukkit.entity.Player;
-
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-
 import io.papermc.paper.command.brigadier.CommandSourceStack;
+import me.gamingto12.api.minecraft.command.HexalonCommand;
 import me.gamingto12.api.minecraft.command.annotation.CommandParameters;
 import me.gamingto12.hexalon.Hexalon;
 import me.gamingto12.hexalon.link.LinkService;
 import me.gamingto12.hexalon.util.Text;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import org.bukkit.Bukkit;
+import org.bukkit.OfflinePlayer;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
 
 @CommandParameters(name = "unlink", description = "Remove the link between your Minecraft and Discord accounts",
         usage = "/<command> [player]")
-public final class UnlinkCMD extends HexalonCommand<Hexalon>
+public final class UnlinkCommand extends HexalonCommand<Hexalon>
 {
     private final LinkService links;
 
-    public UnlinkCMD(Hexalon hexalon, LinkService links)
+    public UnlinkCommand(Hexalon hexalon, LinkService links)
     {
         super(hexalon);
         this.links = links;
