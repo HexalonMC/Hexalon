@@ -9,7 +9,7 @@ import me.gamingto12.api.minecraft.command.HexalonCommand;
 import me.gamingto12.api.minecraft.command.annotation.CommandParameters;
 import me.gamingto12.hexalon.Hexalon;
 import me.gamingto12.hexalon.link.LinkService;
-import me.gamingto12.hexalon.util.Text;
+import me.gamingto12.api.minecraft.helpers.TextUtils;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
@@ -47,13 +47,13 @@ public final class UnlinkCommand extends HexalonCommand<Hexalon>
     {
         if (!(sender instanceof Player player))
         {
-            sender.sendMessage(Text.mm("<red>Console: use <white>/unlink \\<player></white>."));
+            sender.sendMessage(TextUtils.mm("<red>Console: use <white>/unlink \\<player></white>."));
             return;
         }
 
         // The player is told by LinkNotifier, which reacts to the unlink event.
         if (!links.unlink(player.getUniqueId()))
-            player.sendMessage(Text.mm("<red>Your account is not linked to Discord."));
+            player.sendMessage(TextUtils.mm("<red>Your account is not linked to Discord."));
     }
 
     private void unlinkOther(CommandSender sender, String name)
@@ -62,9 +62,9 @@ public final class UnlinkCommand extends HexalonCommand<Hexalon>
         UUID id = target == null ? null : target.getUniqueId();
         if (id == null || !links.unlink(id))
         {
-            sender.sendMessage(Text.mm("<red><name> has no linked account.", Placeholder.unparsed("name", name)));
+            sender.sendMessage(TextUtils.mm("<red><name> has no linked account.", Placeholder.unparsed("name", name)));
             return;
         }
-        sender.sendMessage(Text.mm("<green>Unlinked <white><name></white>.", Placeholder.unparsed("name", name)));
+        sender.sendMessage(TextUtils.mm("<green>Unlinked <white><name></white>.", Placeholder.unparsed("name", name)));
     }
 }

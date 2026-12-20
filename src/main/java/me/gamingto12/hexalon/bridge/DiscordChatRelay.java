@@ -26,7 +26,7 @@ import me.gamingto12.hexalon.config.HexalonConfig;
 import me.gamingto12.hexalon.config.Settings;
 import me.gamingto12.hexalon.discord.Embeds;
 import me.gamingto12.hexalon.discord.command.ConsoleCommandService;
-import me.gamingto12.hexalon.util.Text;
+import me.gamingto12.api.minecraft.helpers.TextUtils;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -155,7 +155,7 @@ public final class DiscordChatRelay
 
     private void broadcast(String author, Component role, Component message)
     {
-        Component line = Text.mm(config.settings().discord().minecraftFormat(),
+        Component line = TextUtils.mm(config.settings().discord().minecraftFormat(),
                 Placeholder.component("author", Component.text(author)),
                 Placeholder.component("role", role),
                 Placeholder.component("message", message));

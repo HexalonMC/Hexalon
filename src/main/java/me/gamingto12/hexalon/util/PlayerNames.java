@@ -1,5 +1,6 @@
 package me.gamingto12.hexalon.util;
 
+import me.gamingto12.api.minecraft.helpers.TextUtils;
 import org.bukkit.entity.Player;
 
 
@@ -14,7 +15,7 @@ public record PlayerNames(String username, String displayName)
     public static PlayerNames of(Player player)
     {
         String username = player.getName();
-        String display = Text.plainText(player.displayName()).strip();
+        String display = TextUtils.plainText(player.displayName()).strip();
         return new PlayerNames(username, display.isEmpty() ? username : display);
     }
 

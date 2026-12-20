@@ -6,7 +6,7 @@ import me.gamingto12.api.minecraft.command.HexalonCommand;
 import me.gamingto12.api.minecraft.command.annotation.CommandParameters;
 import me.gamingto12.hexalon.Hexalon;
 import me.gamingto12.hexalon.link.LinkService;
-import me.gamingto12.hexalon.util.Text;
+import me.gamingto12.api.minecraft.helpers.TextUtils;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -39,12 +39,12 @@ public final class LinkCommand extends HexalonCommand<Hexalon>
     {
         if (!(sender instanceof Player player))
         {
-            sender.sendMessage(Text.mm("<red>Only players can link an account."));
+            sender.sendMessage(TextUtils.mm("<red>Only players can link an account."));
             return;
         }
 
         links.byMinecraft(player.getUniqueId()).ifPresentOrElse(
-                account -> player.sendMessage(Text.mm(
+                account -> player.sendMessage(TextUtils.mm(
                         "<gray>You are linked to the Discord user <white><name></white>. Use <white>/unlink</white> to remove the link.",
                         Placeholder.unparsed("name", account.discordName()))),
                 () ->

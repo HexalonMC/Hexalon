@@ -8,7 +8,7 @@ import me.gamingto12.api.event.AccountLinkedEvent;
 import me.gamingto12.api.event.AccountUnlinkedEvent;
 import me.gamingto12.api.event.Subscribe;
 import me.gamingto12.api.link.LinkedAccount;
-import me.gamingto12.hexalon.util.Text;
+import me.gamingto12.api.minecraft.helpers.TextUtils;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
 /** Tells a player in game when their account was linked or unlinked from Discord. */
@@ -45,7 +45,7 @@ public final class LinkNotifier
         {
             Player player = Bukkit.getPlayer(account.minecraftId());
             if (player != null)
-                player.sendMessage(Text.mm(format, Placeholder.unparsed("name", name)));
+                player.sendMessage(TextUtils.mm(format, Placeholder.unparsed("name", name)));
         });
     }
 }

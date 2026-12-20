@@ -10,7 +10,7 @@ import me.gamingto12.api.HexalonApi;
 import me.gamingto12.api.minecraft.command.HexalonCommand;
 import me.gamingto12.api.minecraft.command.annotation.CommandParameters;
 import me.gamingto12.hexalon.Hexalon;
-import me.gamingto12.hexalon.util.Text;
+import me.gamingto12.api.minecraft.helpers.TextUtils;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.command.CommandSender;
 
@@ -41,7 +41,7 @@ public final class HexalonRootCommand extends HexalonCommand<Hexalon>
         root.executes(executes(ctx -> showInfo(sender(ctx))));
         root.then(literal("help").executes(executes(ctx -> sendHelp(sender(ctx)))));
         root.then(literal("invite").executes(executes(ctx -> sender(ctx).sendMessage(
-                Text.mm("<gray>Discord invite <dark_gray>» <white><invite></white>",
+                TextUtils.mm("<gray>Discord invite <dark_gray>» <white><invite></white>",
                         Placeholder.unparsed("invite", invite()))))));
 
         root.then(admin(literal("status")).executes(executes(ctx -> showStatus(sender(ctx)))));
@@ -51,7 +51,7 @@ public final class HexalonRootCommand extends HexalonCommand<Hexalon>
         {
             root.then(admin(literal(name))
                     .executes(executes(ctx -> sender(ctx).sendMessage(
-                            Text.mm("<red>Usage: <white>/hexalon broadcast \\<message>"))))
+                            TextUtils.mm("<red>Usage: <white>/hexalon broadcast \\<message>"))))
                     .then(argument("message", StringArgumentType.greedyString())
                             .executes(executes(ctx -> broadcastToDiscord(sender(ctx),
                                     StringArgumentType.getString(ctx, "message"))))));
@@ -71,45 +71,45 @@ public final class HexalonRootCommand extends HexalonCommand<Hexalon>
 
     private void showInfo(CommandSender sender)
     {
-        sender.sendMessage(Text.mm("<gradient:#38d6c8:#8eb8ff><bold>Hexalon</bold></gradient> <dark_gray>•</dark_gray> <gray>Discord bridge"));
-        sender.sendMessage(Text.mm("<gray>Version <white><v></white>",
+        sender.sendMessage(TextUtils.mm("<gradient:#38d6c8:#8eb8ff><bold>Hexalon</bold></gradient> <dark_gray>•</dark_gray> <gray>Discord bridge"));
+        sender.sendMessage(TextUtils.mm("<gray>Version <white><v></white>",
                 Placeholder.unparsed("v", build.version() + "." + build.number())));
-        sender.sendMessage(Text.mm("<gray>Built <white><date> <dark_gray>by</dark_gray> <white><author>",
+        sender.sendMessage(TextUtils.mm("<gray>Built <white><date> <dark_gray>by</dark_gray> <white><author>",
                 Placeholder.unparsed("date", build.date()), Placeholder.unparsed("author", build.author())));
-        sender.sendMessage(Text.mm("<gray>Use <white>/hexalon help</white> for a list of commands"));
+        sender.sendMessage(TextUtils.mm("<gray>Use <white>/hexalon help</white> for a list of commands"));
     }
 
     private void sendHelp(CommandSender sender)
     {
-        sender.sendMessage(Text.mm("<gradient:#38d6c8:#8eb8ff><bold>Hexalon commands</bold></gradient>"));
-        sender.sendMessage(Text.mm("<gray>/hexalon <dark_gray>»</dark_gray> <white>Show plugin information"));
-        sender.sendMessage(Text.mm("<gray>/hexalon invite <dark_gray>»</dark_gray> <white>Show the Discord invite"));
+        sender.sendMessage(TextUtils.mm("<gradient:#38d6c8:#8eb8ff><bold>Hexalon commands</bold></gradient>"));
+        sender.sendMessage(TextUtils.mm("<gray>/hexalon <dark_gray>»</dark_gray> <white>Show plugin information"));
+        sender.sendMessage(TextUtils.mm("<gray>/hexalon invite <dark_gray>»</dark_gray> <white>Show the Discord invite"));
         if (sender.hasPermission(ADMIN_PERMISSION))
         {
-            sender.sendMessage(Text.mm("<gray>/hexalon status <dark_gray>»</dark_gray> <white>Show the Discord connection status"));
-            sender.sendMessage(Text.mm("<gray>/hexalon reload <dark_gray>»</dark_gray> <white>Reload configuration"));
-            sender.sendMessage(Text.mm("<gray>/hexalon broadcast \\<message> <dark_gray>»</dark_gray> <white>Send a message to Discord"));
+            sender.sendMessage(TextUtils.mm("<gray>/hexalon status <dark_gray>»</dark_gray> <white>Show the Discord connection status"));
+            sender.sendMessage(TextUtils.mm("<gray>/hexalon reload <dark_gray>»</dark_gray> <white>Reload configuration"));
+            sender.sendMessage(TextUtils.mm("<gray>/hexalon broadcast \\<message> <dark_gray>»</dark_gray> <white>Send a message to Discord"));
         }
     }
 
     private void showStatus(CommandSender sender)
     {
         String chat = plugin.settings().chat().channel();
-        sender.sendMessage(Text.mm("<gray>Discord: <status>",
+        sender.sendMessage(TextUtils.mm("<gray>Discord: <status>",
                 Placeholder.parsed("status", api.isConnected() ? "<green>connected" : "<red>not connected")));
-        sender.sendMessage(Text.mm("<gray>Chat channel <white><name></white>: <state>",
+        sender.sendMessage(TextUtils.mm("<gray>Chat channel <white><name></white>: <state>",
                 Placeholder.unparsed("name", chat),
                 Placeholder.parsed("state", api.channels().id(chat).isPresent() ? "<green>configured" : "<red>not configured")));
-        sender.sendMessage(Text.mm("<gray>Webhook chat: <state>",
+        sender.sendMessage(TextUtils.mm("<gray>Webhook chat: <state>",
                 Placeholder.parsed("state", api.webhooks().isEnabled() ? "<green>enabled" : "<yellow>disabled")));
-        sender.sendMessage(Text.mm("<gray>Slash commands: <white><n></white>",
+        sender.sendMessage(TextUtils.mm("<gray>Slash commands: <white><n></white>",
                 Placeholder.unparsed("n", String.valueOf(api.commands().commands().size()))));
     }
 
     private void reload(CommandSender sender)
     {
         plugin.reloadAll();
-        sender.sendMessage(Text.mm("<green>Configuration reloaded."));
+        sender.sendMessage(TextUtils.mm("<green>Configuration reloaded."));
     }
 
     private void broadcastToDiscord(CommandSender sender, String message)
@@ -117,12 +117,12 @@ public final class HexalonRootCommand extends HexalonCommand<Hexalon>
         String channel = plugin.settings().chat().channel();
         if (api.channels().id(channel).isEmpty())
         {
-            sender.sendMessage(Text.mm("<red>Discord chat channel is unavailable."));
+            sender.sendMessage(TextUtils.mm("<red>Discord chat channel is unavailable."));
             return;
         }
 
         api.channels().send(channel, message).subscribe(null,
                 error -> plugin.getSLF4JLogger().warn("Could not broadcast to Discord", error));
-        sender.sendMessage(Text.mm("<green>Message sent to Discord."));
+        sender.sendMessage(TextUtils.mm("<green>Message sent to Discord."));
     }
 }

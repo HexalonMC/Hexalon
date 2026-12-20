@@ -5,7 +5,7 @@ import me.gamingto12.api.minecraft.listener.HexalonListener;
 import me.gamingto12.hexalon.Hexalon;
 import me.gamingto12.hexalon.bridge.GameChatRelay;
 import me.gamingto12.hexalon.bridge.GameEventRelay;
-import me.gamingto12.hexalon.util.Text;
+import me.gamingto12.api.minecraft.helpers.TextUtils;
 import org.bukkit.GameRules;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -29,7 +29,7 @@ public final class MinecraftListener extends HexalonListener<Hexalon>
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlayerChat(AsyncChatEvent event)
     {
-        chat.relay(event.getPlayer(), Text.plainText(event.message()));
+        chat.relay(event.getPlayer(), TextUtils.plainText(event.message()));
     }
 
     @EventHandler
@@ -52,6 +52,6 @@ public final class MinecraftListener extends HexalonListener<Hexalon>
             return;
 
         events.playerDied(event.getEntity(),
-                Text.plainText(event.deathMessage()));
+                TextUtils.plainText(event.deathMessage()));
     }
 }
