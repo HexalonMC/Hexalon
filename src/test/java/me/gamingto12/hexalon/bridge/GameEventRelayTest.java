@@ -119,7 +119,7 @@ class GameEventRelayTest
                         GameEventType.SERVER_START, new Settings.GameEvent(true, "server started", gameEventChannel),
                         GameEventType.SERVER_STOP, new Settings.GameEvent(true, "server stopped", stopChannel))),
                 new Settings.Server("", false),
-                new Settings.Updater(false, ""));
+                new Settings.Updater(false, "", Settings.UpdateChannel.STABLE));
     }
 
     private record SentMessage(String channel, String message)

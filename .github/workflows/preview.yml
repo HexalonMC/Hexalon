@@ -1,0 +1,98 @@
+name: Development preview
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_version:
+        description: Stable version this preview is based on (for example 1.5.5)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hexalon-preview
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Hexalon
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate preview version
+        id: version
+        env:
+          BASE_VERSION: ${{ inputs.base_version }}
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "Development previews must be built from main." >&2
+            exit 1
+          fi
+          if [[ ! "$BASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Base version '$BASE_VERSION' must be a stable version such as 1.5.5." >&2
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "The selected commit is not on main." >&2
+            exit 1
+          fi
+          echo "value=${BASE_VERSION}.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Test and build
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: ./gradlew --no-daemon clean test shadowJar -Pversion="$VERSION"
+
+      - name: Check the built version
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        shell: bash
+        run: |
+          built="$(unzip -p build/libs/Hexalon.jar paper-plugin.yml | sed -n "s/^version: *['\"]\{0,1\}\([^'\"]*\)['\"]\{0,1\} *$/\1/p")"
+          if [[ "$built" != "$VERSION" ]]; then
+            echo "Jar reports version '$built', expected '$VERSION'" >&2
+            exit 1
+          fi
+          printf '%s\n' "$VERSION" > build/dev-version.txt
+
+      - name: Sign the jar
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: java tools/UpdateKeys.java sign build/libs/Hexalon.jar build/libs/Hexalon.jar.sig
+
+      - name: Publish preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.value }}
+        shell: bash
+        run: |
+          if gh release view preview >/dev/null 2>&1; then
+            gh api "repos/$GITHUB_REPOSITORY/git/refs/tags/preview" \
+              --method PATCH --field sha="$GITHUB_SHA" --field force=true
+            gh release edit preview --title "Hexalon Development Preview" \
+              --notes "Development preview $VERSION. Not a stable release."
+          else
+            gh release create preview \
+              --target "$GITHUB_SHA" \
+              --title "Hexalon Development Preview" \
+              --notes "Development preview $VERSION. Not a stable release." \
+              --prerelease
+          fi
+          gh release upload preview \
+            build/libs/Hexalon.jar build/libs/Hexalon.jar.sig build/dev-version.txt \
+            --clobber

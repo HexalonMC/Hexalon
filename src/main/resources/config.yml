@@ -118,12 +118,16 @@ server:
   address: 127.0.0.1
   ip-responder: true
 
-# updater.enabled = Check for new releases and stage them in plugins/update/ for the next restart.
-#                   Only tagged releases are ever offered, and a download is installed only if its
-#                   Ed25519 signature (Hexalon.jar.sig next to the jar) verifies against the key built
-#                   into this plugin. Unsigned or mismatching downloads are rejected.
+# updater.enabled = Check for updates and stage them in plugins/update/ for the next restart.
+#                   Stable releases or previews are offered according to updater.channel, and a
+#                   download is installed only if its Ed25519 signature (Hexalon.jar.sig next to the
+#                   jar) verifies against the key built into this plugin. Unsigned or mismatching
+#                   downloads are rejected.
+# updater.channel = "stable" (default) or "preview". Preview builds are manual development builds
+#                   and may be less reliable than stable releases.
 # updater.jar-url = Where to download updates from (the website and GitHub are used as fallbacks).
 #                   The signature is fetched from the same URL with ".sig" appended.
 updater:
   enabled: true
-  jar-url: "https://gamingto12.me/Hexalon.jar"
+  channel: stable
+  jar-url: ""

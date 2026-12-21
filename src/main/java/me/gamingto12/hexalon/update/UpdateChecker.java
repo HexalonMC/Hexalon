@@ -20,10 +20,10 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import me.gamingto12.api.BuildInfo;
 import me.gamingto12.hexalon.Hexalon;
+import me.gamingto12.hexalon.config.HexalonConfig;
+import me.gamingto12.hexalon.config.Settings;
 import org.bukkit.scheduler.BukkitScheduler;
 import org.slf4j.Logger;
-
-import me.gamingto12.hexalon.config.HexalonConfig;
 
 /**
  * Checks for a newer Hexalon <em>release</em> every hour and stages it in {@code plugins/update/},
@@ -36,9 +36,13 @@ import me.gamingto12.hexalon.config.HexalonConfig;
 public final class UpdateChecker
 {
     private static final URI VERSION_URI = URI.create("https://gamingto12.me/hexalon");
+    private static final URI PREVIEW_VERSION_URI = URI.create(
+            "https://github.com/HexalonMC/Hexalon/releases/download/preview/version.txt");
     private static final URI WEBSITE_JAR_URI = URI.create("https://gamingto12.me/Hexalon.jar");
     private static final URI GITHUB_JAR_URI = URI.create(
             "https://github.com/HexalonMC/Hexalon/releases/latest/download/Hexalon.jar");
+    private static final URI PREVIEW_JAR_URI = URI.create(
+            "https://github.com/HexalonMC/Hexalon/releases/download/preview/Hexalon.jar");
     private static final long CHECK_INTERVAL_TICKS = 60L * 60 * 20;
     private static final long MAX_JAR_BYTES = 64L * 1024 * 1024;
     private static final HttpClient HTTP = HttpClient.newBuilder()
@@ -106,7 +110,9 @@ public final class UpdateChecker
 
     private void fetchAndCompare()
     {
-        HttpRequest request = HttpRequest.newBuilder(VERSION_URI)
+        Settings.UpdateChannel channel = config.settings().updater().channel();
+        URI versionUri = channel == Settings.UpdateChannel.PREVIEW ? PREVIEW_VERSION_URI : VERSION_URI;
+        HttpRequest request = HttpRequest.newBuilder(versionUri)
                 .timeout(Duration.ofSeconds(10))
                 .header("Accept", "text/plain")
                 .GET()
@@ -138,9 +144,10 @@ public final class UpdateChecker
             }
             else
             {
-                logger.warn("A newer Hexalon release is available: {} (installed: {}).", latest, current);
+                logger.warn("A newer Hexalon {} build is available: {} (installed: {}).",
+                        channel == Settings.UpdateChannel.PREVIEW ? "preview" : "release", latest, current);
                 if (verifier.isConfigured())
-                    stage(latest);
+                    stage(latest, channel);
             }
         }
         catch (InterruptedException error)
@@ -154,7 +161,7 @@ public final class UpdateChecker
         }
     }
 
-    private void stage(String version) throws IOException, InterruptedException
+    private void stage(String version, Settings.UpdateChannel channel) throws IOException, InterruptedException
     {
         Path pluginDirectory = installedJar.getParent();
         if (pluginDirectory == null || installedJar.getFileName() == null)
@@ -167,7 +174,7 @@ public final class UpdateChecker
         try
         {
             boolean verified = false;
-            for (URI source : sources())
+            for (URI source : sources(channel))
             {
                 if (fetchVerifiedJar(source, version, temporaryJar))
                 {
@@ -195,8 +202,8 @@ public final class UpdateChecker
         }
     }
 
-    /** The configured URL first, then the built-in website and GitHub fallbacks. */
-    private Set<URI> sources()
+    /** The configured URL first, then the channel's built-in sources. */
+    private Set<URI> sources(Settings.UpdateChannel channel)
     {
         Set<URI> sources = new LinkedHashSet<>();
         String configured = config.settings().updater().jarUrl();
@@ -204,15 +211,26 @@ public final class UpdateChecker
         {
             try
             {
-                sources.add(URI.create(configured));
+                URI configuredSource = URI.create(configured);
+                boolean stableDefault = channel == Settings.UpdateChannel.PREVIEW
+                        && (configuredSource.equals(WEBSITE_JAR_URI) || configuredSource.equals(GITHUB_JAR_URI));
+                if (!stableDefault)
+                    sources.add(configuredSource);
             }
             catch (IllegalArgumentException error)
             {
                 logger.warn("Invalid updater.jar-url '{}'; using the built-in sources.", configured);
             }
         }
-        sources.add(WEBSITE_JAR_URI);
-        sources.add(GITHUB_JAR_URI);
+        if (channel == Settings.UpdateChannel.PREVIEW)
+        {
+            sources.add(PREVIEW_JAR_URI);
+        }
+        else
+        {
+            sources.add(WEBSITE_JAR_URI);
+            sources.add(GITHUB_JAR_URI);
+        }
         return sources;
     }
 

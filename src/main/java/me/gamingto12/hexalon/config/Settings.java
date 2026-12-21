@@ -1,6 +1,7 @@
 package me.gamingto12.hexalon.config;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import me.gamingto12.api.event.GameEventType;
@@ -73,7 +74,24 @@ public record Settings(Discord discord, Chat chat, GameEvents gameEvents, Server
     {
     }
 
-    public record Updater(boolean enabled, String jarUrl)
+    public enum UpdateChannel
+    {
+        STABLE,
+        PREVIEW;
+
+        public static UpdateChannel parse(String value)
+        {
+            return switch (value.trim().toLowerCase(Locale.ROOT))
+            {
+                case "stable" -> STABLE;
+                case "preview" -> PREVIEW;
+                default -> throw new IllegalArgumentException(
+                        "updater.channel must be either 'stable' or 'preview'");
+            };
+        }
+    }
+
+    public record Updater(boolean enabled, String jarUrl, UpdateChannel channel)
     {
     }
 }

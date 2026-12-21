@@ -24,6 +24,13 @@ class VersionsTest
     }
 
     @Test
+    void previewBuildVersionsSortBetweenTheirBaseAndNextStableVersion()
+    {
+        assertTrue(Versions.compare("1.5.5.42", "1.5.5") > 0);
+        assertTrue(Versions.compare("1.5.5.42", "1.5.6") < 0);
+    }
+
+    @Test
     void acceptsOnlyDottedNumbers()
     {
         assertTrue(Versions.isDotted("1.3.0"));

@@ -92,7 +92,10 @@ public final class HexalonConfig
                 chat,
                 gameEvents,
                 new Settings.Server(str(c, "server.address", ""), c.getBoolean("server.ip-responder", true)),
-                new Settings.Updater(c.getBoolean("updater.enabled", true), str(c, "updater.jar-url", "")));
+                new Settings.Updater(
+                        c.getBoolean("updater.enabled", true),
+                        str(c, "updater.jar-url", ""),
+                        Settings.UpdateChannel.parse(str(c, "updater.channel", "stable"))));
     }
 
     /** {@code chat-id: 123} becomes channel {@code chat}; keys without the {@code -id} suffix are kept. */
