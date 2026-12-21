@@ -29,7 +29,7 @@ public final class MinecraftListener extends HexalonListener<Hexalon>
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlayerChat(AsyncChatEvent event)
     {
-        chat.relay(event.getPlayer(), TextUtils.plainText(event.message()));
+        chat.relay(event.getPlayer(), TextUtils.toPlainText(event.message()));
     }
 
     @EventHandler
@@ -52,6 +52,6 @@ public final class MinecraftListener extends HexalonListener<Hexalon>
             return;
 
         events.playerDied(event.getEntity(),
-                TextUtils.plainText(event.deathMessage()));
+                TextUtils.toPlainText(event.deathMessage()));
     }
 }
