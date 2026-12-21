@@ -87,16 +87,37 @@ class GameEventRelayTest
         assertTrue(api.channels.sent.isEmpty());
     }
 
+    @Test
+    void stopAnnouncementUsesItsConfiguredEventChannel()
+    {
+        TestApi api = new TestApi(Set.of("events", "shutdown"), ignored -> {});
+        GameEventRelay relay = new GameEventRelay(
+                LoggerFactory.getLogger(GameEventRelayTest.class),
+                settings("chat", "events", "shutdown"),
+                api);
+
+        relay.serverStopping();
+
+        assertEquals(List.of(new SentMessage("shutdown", "server stopped")), api.channels.sent);
+    }
+
     private static Supplier<Settings> settings(String chatChannel, String gameEventChannel)
+    {
+        return settings(chatChannel, gameEventChannel, gameEventChannel);
+    }
+
+    private static Supplier<Settings> settings(String chatChannel, String gameEventChannel, String stopChannel)
     {
         return () -> new Settings(
                 new Settings.Discord("", "", "", "", Map.of(), List.of(), "", List.of(),
-                        new Settings.Console(false, List.of())),
-                new Settings.Chat(chatChannel, false, false, "{message}",
+                        new Settings.Console(false, List.of()),
+                        new Settings.ChatFilters(List.of(), List.of()),
+                        new Settings.ReplyContext(true, "<dark_gray>↪ <author>: <message>")),
+                new Settings.Chat(chatChannel, List.of(), false, false, "{message}",
                         new Settings.Webhook(false, "", "", "{name}", "")),
                 new Settings.GameEvents(gameEventChannel, Map.of(
-                        GameEventType.SERVER_START, new Settings.GameEvent(true, "server started"),
-                        GameEventType.SERVER_STOP, new Settings.GameEvent(true, "server stopped"))),
+                        GameEventType.SERVER_START, new Settings.GameEvent(true, "server started", gameEventChannel),
+                        GameEventType.SERVER_STOP, new Settings.GameEvent(true, "server stopped", stopChannel))),
                 new Settings.Server("", false),
                 new Settings.Updater(false, ""));
     }

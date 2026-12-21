@@ -43,7 +43,7 @@ public final class GameChatRelay
 
         final Settings.Chat chat = config.settings().chat();
         final PlayerNames names = PlayerNames.of(player);
-        var event = api.events().call(new GameChatMessagePreProcessEvent(player, chat.channel(), message));
+        final GameChatMessagePreProcessEvent event = api.events().call(new GameChatMessagePreProcessEvent(player, chat.channel(), message));
         if (event.isCancelled() || event.getMessage().isBlank())
             return;
 

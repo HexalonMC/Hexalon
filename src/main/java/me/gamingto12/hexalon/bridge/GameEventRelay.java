@@ -44,7 +44,7 @@ public final class GameEventRelay
     @SuppressWarnings("unused")
     public void onDiscordReady(DiscordReadyEvent event)
     {
-        final String channel = settings.get().gameEvents().channel();
+        final String channel = settings.get().gameEvents().get(GameEventType.SERVER_START).channel();
         if (api.channels().id(channel).isEmpty())
         {
             logger.warn("Discord connected, but game-events.channel '{}' is not set under discord.channels "
@@ -101,22 +101,19 @@ public final class GameEventRelay
     private @Nullable GameEventMessagePreProcessEvent prepareEvent(GameEventType type, @Nullable Player player,
                                                                     Map<String, String> extra)
     {
-        final String message = prepare(type, player, extra);
-        if (message == null)
+        final Settings currentSettings = settings.get();
+        final Settings.GameEvent gameEvent = currentSettings.gameEvents().get(type);
+        if (!gameEvent.enabled() || gameEvent.format().isBlank())
             return null;
 
+        final String message = prepare(player, extra, currentSettings, gameEvent);
         return api.events().call(new GameEventMessagePreProcessEvent(
-                type, player, settings.get().gameEvents().channel(), message));
+                type, player, gameEvent.channel(), message));
     }
 
-    /** @return the formatted message, or {@code null} if this event type is disabled. */
-    private @Nullable String prepare(GameEventType type, @Nullable Player player, Map<String, String> extra)
+    private String prepare(@Nullable Player player, Map<String, String> extra, Settings currentSettings,
+                           Settings.GameEvent gameEvent)
     {
-        final Settings currentSettings = settings.get();
-        final Settings.GameEvent event = currentSettings.gameEvents().get(type);
-        if (!event.enabled() || event.format().isBlank())
-            return null;
-
         final Map<String, String> values = new HashMap<>(extra);
         if (player != null)
         {
@@ -125,7 +122,7 @@ public final class GameEventRelay
             values.put("username", escape(names.username()));
             values.put("displayname", escape(names.displayName()));
         }
-        return Placeholders.apply(event.format(), values);
+        return Placeholders.apply(gameEvent.format(), values);
     }
 
     private String escape(String text)

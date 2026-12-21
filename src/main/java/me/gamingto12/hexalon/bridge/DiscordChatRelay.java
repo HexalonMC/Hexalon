@@ -3,6 +3,11 @@ package me.gamingto12.hexalon.bridge;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -12,6 +17,7 @@ import org.slf4j.Logger;
 
 import discord4j.common.util.Snowflake;
 import discord4j.core.event.domain.message.MessageCreateEvent;
+import discord4j.core.object.entity.Attachment;
 import discord4j.core.object.entity.Member;
 import discord4j.core.object.entity.Message;
 import discord4j.core.object.entity.Role;
@@ -22,11 +28,11 @@ import me.gamingto12.api.HexalonApi;
 import me.gamingto12.api.event.DiscordMessagePreProcessEvent;
 import me.gamingto12.api.event.DiscordReadyEvent;
 import me.gamingto12.api.event.Subscribe;
+import me.gamingto12.api.minecraft.helpers.TextUtils;
 import me.gamingto12.hexalon.config.HexalonConfig;
 import me.gamingto12.hexalon.config.Settings;
 import me.gamingto12.hexalon.discord.Embeds;
 import me.gamingto12.hexalon.discord.command.ConsoleCommandService;
-import me.gamingto12.api.minecraft.helpers.TextUtils;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -77,38 +83,74 @@ public final class DiscordChatRelay
 
     private Mono<Void> route(MessageCreateEvent event)
     {
-        Message message = event.getMessage();
+        final Message message = event.getMessage();
         if (message.getWebhookId().isPresent() || message.getAuthor().map(User::isBot).orElse(true))
             return Mono.empty(); // includes our own webhook posts, which prevents echo loops
-        Settings settings = config.settings();
-        String guildId = settings.discord().guildId();
+        final Settings settings = config.settings();
+        final String guildId = settings.discord().guildId();
         if (!guildId.isEmpty() && !event.getGuildId().map(Snowflake::asString).orElse("").equals(guildId))
             return Mono.empty();
 
-        Snowflake channel = message.getChannelId();
+        final Snowflake channel = message.getChannelId();
         if (api.channels().id(CONSOLE_CHANNEL).filter(channel::equals).isPresent())
             return handleConsoleMessage(message);
 
-        String chatChannel = settings.chat().channel();
-        if (api.channels().id(chatChannel).filter(channel::equals).isEmpty())
+        final Optional<String> chatChannel = inboundChannel(settings, channel);
+        if (chatChannel.isEmpty())
             return Mono.empty();
 
-        return relayToMinecraft(event, chatChannel).then(Mono.defer(() -> respondToIpRequest(message)));
+        if (isIgnoredChatMessage(event, settings.discord().chatFilters()))
+            return Mono.empty();
+
+        return relayToMinecraft(event, chatChannel.get()).then(Mono.defer(() -> respondToIpRequest(message)));
     }
 
-    // ---- console channel --------------------------------------------------------------------
+    private boolean isIgnoredChatMessage(MessageCreateEvent event, Settings.ChatFilters filters)
+    {
+        final Optional<User> author = event.getMessage().getAuthor();
+        if (author.isEmpty())
+            return true;
+
+        final Set<String> memberRoles = event.getMember()
+                .map(Member::getRoleIds)
+                .stream()
+                .flatMap(Set::stream)
+                .map(Snowflake::asString)
+                .collect(Collectors.toSet());
+        return isIgnored(author.get().getId().asString(), memberRoles, filters);
+    }
+
+    static boolean isIgnored(String userId, Set<String> memberRoleIds, Settings.ChatFilters filters)
+    {
+        return filters.ignoredUserIds().contains(userId)
+                || memberRoleIds.stream().anyMatch(filters.ignoredRoleIds()::contains);
+    }
+
+    private Optional<String> inboundChannel(Settings settings, Snowflake channelId)
+    {
+        return findInboundChannel(settings.chat(), channelId, name -> api.channels().id(name));
+    }
+
+    static Optional<String> findInboundChannel(Settings.Chat chat, Snowflake channelId,
+                                               Function<String, Optional<Snowflake>> channelIdLookup)
+    {
+        return Stream.concat(Stream.of(chat.channel()), chat.inboundChannels().stream())
+                .distinct()
+                .filter(name -> channelIdLookup.apply(name).filter(channelId::equals).isPresent())
+                .findFirst();
+    }
 
     private Mono<Void> handleConsoleMessage(Message message)
     {
-        String content = message.getContent();
+        final String content = message.getContent();
         if (content.isBlank())
             return Mono.empty();
 
-        ConsoleCommandService.Validation validation = consoleCommands.validate(content);
+        final ConsoleCommandService.Validation validation = consoleCommands.validate(content);
         if (!validation.isAccepted())
             return reply(message, validation.rejection().toEmbed());
 
-        String command = validation.command();
+        final String command = validation.command();
         return consoleCommands.dispatch(command).flatMap(result ->
         {
             if (result.hasError())
@@ -120,26 +162,24 @@ public final class DiscordChatRelay
         });
     }
 
-    // ---- chat channel -----------------------------------------------------------------------
-
     private Mono<Void> relayToMinecraft(MessageCreateEvent event, String channelName)
     {
-        Message message = event.getMessage();
-        var attachments = message.getAttachments();
+        final Message message = event.getMessage();
+        final List<Attachment> attachments = message.getAttachments();
         if (message.getContent().isBlank() && attachments.isEmpty())
             return Mono.empty();
 
-        var pre = api.events().call(new DiscordMessagePreProcessEvent(message, channelName, message.getContent()));
+        final DiscordMessagePreProcessEvent pre = api.events().call(new DiscordMessagePreProcessEvent(message, channelName, message.getContent()));
         if (pre.isCancelled())
             return Mono.empty();
-        String content = pre.getContent();
+        final String content = pre.getContent();
 
-        String author = event.getMember().map(Member::getDisplayName)
+        final String author = event.getMember().map(Member::getDisplayName)
                 .orElseGet(() -> message.getAuthor().map(User::getUsername).orElse("Unknown"));
 
         Component body = linkifyMedia(content);
         boolean hasContent = !content.isBlank();
-        for (var attachment : attachments)
+        for (final Attachment attachment : attachments)
         {
             if (hasContent)
                 body = body.append(Component.space());
@@ -148,24 +188,47 @@ public final class DiscordChatRelay
             hasContent = true;
         }
 
-        Component finalBody = body;
-        Mono<Component> role = event.getMember().map(this::topRole).orElseGet(() -> Mono.just(Component.empty()));
-        return role.doOnNext(roleComponent -> broadcast(author, roleComponent, finalBody)).then();
+        final Component finalBody = body;
+        final Component replyContext = replyContext(message, config.settings().discord().replyContext());
+        final Mono<Component> role = event.getMember().map(this::topRole).orElseGet(() -> Mono.just(Component.empty()));
+        return role.doOnNext(roleComponent -> broadcast(author, roleComponent, finalBody, replyContext)).then();
     }
 
-    private void broadcast(String author, Component role, Component message)
+    private Component replyContext(Message message, Settings.ReplyContext settings)
+    {
+        final Optional<Message> referenced = message.getReferencedMessage();
+        if (referenced.isEmpty())
+            return Component.empty();
+
+        final String author = referenced.get().getAuthor().map(User::getUsername).orElse("Unknown");
+        return formatReplyContext(author, referenced.get().getContent(), settings);
+    }
+
+    static Component formatReplyContext(String author, String content, Settings.ReplyContext settings)
+    {
+        if (!settings.enabled() || settings.format().isBlank())
+            return Component.empty();
+        return TextUtils.mm(settings.format(),
+                Placeholder.unparsed("author", author),
+                Placeholder.component("message", linkifyMedia(content)));
+    }
+
+    private void broadcast(String author, Component role, Component message, Component replyContext)
     {
         Component line = TextUtils.mm(config.settings().discord().minecraftFormat(),
                 Placeholder.component("author", Component.text(author)),
                 Placeholder.component("role", role),
                 Placeholder.component("message", message));
-        Bukkit.getScheduler().runTask(plugin, () -> Bukkit.broadcast(line));
+        if (!replyContext.equals(Component.empty()))
+            line = replyContext.append(Component.newline()).append(line);
+        final Component broadcastLine = line;
+        Bukkit.getScheduler().runTask(plugin, () -> Bukkit.broadcast(broadcastLine));
     }
 
     /** The member's highest role that is not on the ignore list, as a coloured component. */
     private Mono<Component> topRole(Member member)
     {
-        List<String> ignored = config.settings().discord().roleIgnoreList().stream()
+        final List<String> ignored = config.settings().discord().roleIgnoreList().stream()
                 .map(entry -> entry.toLowerCase(Locale.ROOT))
                 .toList();
 
@@ -191,7 +254,7 @@ public final class DiscordChatRelay
     /** Replaces links with a clickable {@code [Media]} marker, as the plugin always has. */
     private static Component linkifyMedia(String content)
     {
-        Matcher matcher = MEDIA_URL.matcher(content);
+        final Matcher matcher = MEDIA_URL.matcher(content);
         Component result = Component.empty();
         int copiedUntil = 0;
 
@@ -213,7 +276,7 @@ public final class DiscordChatRelay
 
     private Mono<Void> respondToIpRequest(Message message)
     {
-        Settings.Server server = config.settings().server();
+        final Settings.Server server = config.settings().server();
         if (!server.ipResponder() || server.address().isBlank() || !ASK_IP.matcher(message.getContent()).find())
             return Mono.empty();
 

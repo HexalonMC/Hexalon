@@ -20,7 +20,16 @@ public record Settings(Discord discord, Chat chat, GameEvents gameEvents, Server
      */
     public record Discord(String token, String guildId, String activity, String invite,
                           Map<String, String> channels, List<String> adminRoleIds,
-                          String minecraftFormat, List<String> roleIgnoreList, Console console)
+                          String minecraftFormat, List<String> roleIgnoreList, Console console,
+                          ChatFilters chatFilters, ReplyContext replyContext)
+    {
+    }
+
+    public record ChatFilters(List<String> ignoredUserIds, List<String> ignoredRoleIds)
+    {
+    }
+
+    public record ReplyContext(boolean enabled, String format)
     {
     }
 
@@ -33,8 +42,8 @@ public record Settings(Discord discord, Chat chat, GameEvents gameEvents, Server
      * @param useDisplayName show players' display names instead of account names
      * @param format         plain-message format, used when webhooks are disabled or fail
      */
-    public record Chat(String channel, boolean useDisplayName, boolean escapeMarkdown,
-                       String format, Webhook webhook)
+    public record Chat(String channel, List<String> inboundChannels, boolean useDisplayName,
+                       boolean escapeMarkdown, String format, Webhook webhook)
     {
     }
 
@@ -52,11 +61,11 @@ public record Settings(Discord discord, Chat chat, GameEvents gameEvents, Server
     {
         public GameEvent get(GameEventType type)
         {
-            return events.getOrDefault(type, new GameEvent(false, ""));
+            return events.getOrDefault(type, new GameEvent(false, "", channel));
         }
     }
 
-    public record GameEvent(boolean enabled, String format)
+    public record GameEvent(boolean enabled, String format, String channel)
     {
     }
 

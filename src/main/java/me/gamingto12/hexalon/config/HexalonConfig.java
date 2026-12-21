@@ -39,9 +39,9 @@ public final class HexalonConfig
         settings = parse(plugin.getConfig());
     }
 
-    private static Settings parse(FileConfiguration c)
+    static Settings parse(FileConfiguration c)
     {
-        Settings.Discord discord = new Settings.Discord(
+        final Settings.Discord discord = new Settings.Discord(
                 str(c, "discord.token", ""),
                 str(c, "discord.guild-id", ""),
                 str(c, "discord.activity", ""),
@@ -52,10 +52,17 @@ public final class HexalonConfig
                 strings(c, "discord.chat-role-ignore-list"),
                 new Settings.Console(
                         c.getBoolean("discord.console.enabled", false),
-                        strings(c, "discord.console.disallowed-commands")));
+                        strings(c, "discord.console.disallowed-commands")),
+                new Settings.ChatFilters(
+                        strings(c, "discord.chat-filter.ignored-user-ids"),
+                        strings(c, "discord.chat-filter.ignored-role-ids")),
+                new Settings.ReplyContext(
+                        c.getBoolean("discord.reply-context.enabled", true),
+                        c.getString("discord.reply-context.format", "<dark_gray>↪ <author>: <message>")));
 
-        Settings.Chat chat = new Settings.Chat(
+        final Settings.Chat chat = new Settings.Chat(
                 str(c, "chat.channel", DEFAULT_CHAT_CHANNEL).toLowerCase(Locale.ROOT),
+                strings(c, "chat.inbound-channels").stream().map(name -> name.toLowerCase(Locale.ROOT)).toList(),
                 c.getBoolean("chat.use-display-name", false),
                 c.getBoolean("chat.escape-markdown", true),
                 c.getString("chat.format", "**{player}** » {message}"),
@@ -66,16 +73,19 @@ public final class HexalonConfig
                         c.getString("chat.webhook.username-format", "{name}"),
                         str(c, "chat.webhook.avatar-url", DEFAULT_AVATAR_URL)));
 
-        Map<GameEventType, Settings.GameEvent> events = new EnumMap<>(GameEventType.class);
+        final String gameEventChannel = str(c, "game-events.channel", DEFAULT_CHAT_CHANNEL).toLowerCase(Locale.ROOT);
+        final Map<GameEventType, Settings.GameEvent> events = new EnumMap<>(GameEventType.class);
         for (GameEventType type : GameEventType.values())
         {
-            String path = "game-events." + type.name().toLowerCase(Locale.ROOT).replace('_', '-');
+            final String path = "game-events." + type.name().toLowerCase(Locale.ROOT).replace('_', '-');
+            final String eventChannel = str(c, path + ".channel", "").toLowerCase(Locale.ROOT);
             events.put(type, new Settings.GameEvent(
                     c.getBoolean(path + ".enabled", true),
-                    c.getString(path + ".format", "")));
+                    c.getString(path + ".format", ""),
+                    eventChannel.isBlank() ? gameEventChannel : eventChannel));
         }
-        Settings.GameEvents gameEvents = new Settings.GameEvents(
-                str(c, "game-events.channel", DEFAULT_CHAT_CHANNEL).toLowerCase(Locale.ROOT), Map.copyOf(events));
+        final Settings.GameEvents gameEvents = new Settings.GameEvents(
+                gameEventChannel, Map.copyOf(events));
 
         return new Settings(
                 discord,
@@ -88,16 +98,16 @@ public final class HexalonConfig
     /** {@code chat-id: 123} becomes channel {@code chat}; keys without the {@code -id} suffix are kept. */
     private static Map<String, String> parseChannels(ConfigurationSection section)
     {
-        Map<String, String> channels = new LinkedHashMap<>();
+        final Map<String, String> channels = new LinkedHashMap<>();
         if (section == null)
             return Map.of();
 
-        for (String key : section.getKeys(false))
+        for (final String key : section.getKeys(false))
         {
-            String id = toText(section.get(key));
+            final String id = toText(section.get(key));
             if (id.isEmpty())
                 continue;
-            String name = key.endsWith("-id") ? key.substring(0, key.length() - 3) : key;
+            final String name = key.endsWith("-id") ? key.substring(0, key.length() - 3) : key;
             channels.put(name.toLowerCase(Locale.ROOT), id);
         }
         return Map.copyOf(channels);
@@ -105,7 +115,7 @@ public final class HexalonConfig
 
     private static String str(FileConfiguration c, String path, String fallback)
     {
-        Object value = c.get(path);
+        final Object value = c.get(path);
         return value == null ? fallback : toText(value);
     }
 

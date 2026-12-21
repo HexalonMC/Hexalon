@@ -11,20 +11,51 @@ option. Run `/hexalon reload` after editing it; only a changed bot token causes 
 | `discord.adminRoleIds` | Discord role IDs allowed to use admin slash commands such as `/console`. |
 | `discord.format` | How Discord messages appear in Minecraft. Supports `<role>`, `<author>`, and `<message>`. |
 | `discord.chat-role-ignore-list` | Role names or IDs omitted from Discord chat messages shown in Minecraft. |
+| `discord.chat-filter.ignored-user-ids` | Discord user IDs whose chat is not relayed into Minecraft. |
+| `discord.chat-filter.ignored-role-ids` | Discord role IDs whose members' chat is not relayed into Minecraft. |
+| `discord.reply-context.*` | Whether Discord replies show the referenced author's message above the relayed chat, and its MiniMessage format. |
 | `discord.console.enabled` | Whether commands can be run from Discord. |
 | `discord.console.disallowed-commands` | Commands that are refused when console access is enabled. |
 | `link.enabled`, `link.code-minutes` | Whether account linking is enabled and how long a link code stays valid. |
-| `chat.channel` | Named Discord channel used for chat. |
+| `chat.channel` | Named Discord channel used for Minecraft chat sent to Discord, and for inbound chat when no inbound channels are configured. |
+| `chat.inbound-channels` | Additional named Discord channels relayed into Minecraft. Empty uses `chat.channel`. |
 | `chat.use-display-name` | Whether to use a player's full display name or account name. |
 | `chat.escape-markdown` | Whether player text is escaped so it cannot format Discord messages. |
 | `chat.format` | Message format used when webhooks are disabled or unavailable. Supports `{player}`, `{username}`, `{displayname}`, and `{message}`. |
-| `game-events.*` | Enable or disable each announcement and customize its channel and format. |
+| `game-events.*` | Enable or disable each announcement and customize its channel and format. Each event's optional `channel` overrides the shared `game-events.channel`. |
 | `server.address`, `server.ip-responder` | Address sent in the server IP response and whether that response is enabled. |
 | `updater.enabled`, `updater.jar-url` | Whether to check for release updates and the preferred download URL. |
 
 Text displayed in Minecraft uses [MiniMessage](https://docs.advntr.dev/minimessage/format.html). Text sent
 to Discord uses Discord Markdown. Each format's supported placeholders are documented beside the option in
 `config.yml`.
+
+## Chat routing and filters
+
+Minecraft chat continues to go to `chat.channel`. Discord messages can be accepted from that same channel
+and any additional named channels listed in `chat.inbound-channels`:
+
+```yaml
+chat:
+  channel: chat
+  inbound-channels:
+    - staff-chat
+
+game-events:
+  channel: events
+  death:
+    channel: moderation
+```
+
+Each channel name must have a corresponding ID under `discord.channels` (for example, `staff-chat-id` and
+`moderation-id`). If `chat.inbound-channels` is empty, the bridge listens only to `chat.channel`, preserving
+the default behavior. Per-event channel values are optional and fall back to `game-events.channel`.
+
+To keep selected users or roles out of Minecraft chat, list their Discord IDs under
+`discord.chat-filter.ignored-user-ids` or `discord.chat-filter.ignored-role-ids`. Bot and webhook messages
+continue to be ignored to prevent loops. Messages that are replies in Discord show the referenced author's
+message above the relayed line when `discord.reply-context.enabled` is true. The format supports
+`{author}` and `{message}`; the message placeholder preserves clickable URLs.
 
 ## Webhook chat
 

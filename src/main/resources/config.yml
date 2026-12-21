@@ -21,6 +21,9 @@
 # discord.adminRoleIds = Role IDs allowed to use admin slash commands such as /console
 # discord.format = How Discord messages appear in Minecraft; supports <role>, <author> and <message>
 # discord.chat-role-ignore-list = Role names or IDs never shown as <role>
+# discord.chat-filter.ignored-user-ids = Discord user IDs whose chat is not relayed to Minecraft
+# discord.chat-filter.ignored-role-ids = Discord role IDs whose members' chat is not relayed
+# discord.reply-context = Show Discord reply context above relayed messages, with {author}/{message} format
 # discord.console = Enable/disable running commands from Discord, and commands that are refused
 discord:
   token: ""
@@ -34,6 +37,12 @@ discord:
     - ""
   format: "<dark_gray>[<dark_aqua>Discord</dark_aqua>] [<role>] <red><author> <dark_gray>» <white><message>"
   chat-role-ignore-list: ["Don't show me", "Misc role"]
+  chat-filter:
+    ignored-user-ids: []
+    ignored-role-ids: []
+  reply-context:
+    enabled: true
+    format: "<dark_gray>↪ <author>: <message>"
   console:
     enabled: false
     disallowed-commands: ["op", "deop", "?", "execute"]
@@ -49,6 +58,7 @@ link:
 
 # In-game chat, sent to Discord
 # chat.channel = Name of the channel (from discord.channels) chat is sent to and read from
+# chat.inbound-channels = Additional named channels relayed from Discord into Minecraft. Empty uses chat.channel.
 # chat.use-display-name = true: show players' full display name (prefixes, nicknames, ...),
 #     false: show only their account name. Applies to webhook names, join/quit messages, etc.
 # chat.escape-markdown = Show player text literally instead of letting it format Discord messages
@@ -65,6 +75,7 @@ link:
 #       Other options: https://crafatar.com/avatars/{uuid}?overlay or https://minotar.net/helm/{name}/128
 chat:
   channel: chat
+  inbound-channels: []
   use-display-name: false
   escape-markdown: true
   format: "**{player}** » {message}"
@@ -77,6 +88,7 @@ chat:
 
 # Join, quit, death and server start/stop announcements
 # game-events.channel = Channel the announcements are sent to
+# Each event may override game-events.channel with its own channel: join.channel, death.channel, etc.
 # Each event can be turned off and has its own format. Placeholders: {player}, {username},
 # {displayname}; death messages also have {message}.
 game-events:

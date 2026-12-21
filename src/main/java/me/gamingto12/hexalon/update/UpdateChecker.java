@@ -20,6 +20,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import me.gamingto12.api.BuildInfo;
 import me.gamingto12.hexalon.Hexalon;
+import org.bukkit.scheduler.BukkitScheduler;
 import org.slf4j.Logger;
 
 import me.gamingto12.hexalon.config.HexalonConfig;
@@ -84,7 +85,7 @@ public final class UpdateChecker
 
     public void start()
     {
-        var scheduler = plugin.getServer().getScheduler();
+        BukkitScheduler scheduler = plugin.getServer().getScheduler();
         scheduler.runTaskAsynchronously(plugin, this::runCheck);
         scheduler.runTaskTimerAsynchronously(plugin, this::runCheck, CHECK_INTERVAL_TICKS, CHECK_INTERVAL_TICKS);
     }
