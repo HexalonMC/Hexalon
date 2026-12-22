@@ -75,6 +75,24 @@ A `HexalonListener` does nothing until registered, either by a `ListenerLoader` 
 yourself. It provides `plugin` (typed as your plugin), `mmDeserialize(...)`, and `runSync(...)` for running a
 task on the server thread.
 
+## Text utilities
+
+`TextUtils` supports MiniMessage parsing with safe placeholders, escaping dynamic text, clickable web links, and
+plain-text conversion:
+
+```java
+Component message = TextUtils.mm(
+        "<green><name> joined. <docs></green>",
+        TextUtils.placeholder("name", player.getName()),
+        TextUtils.placeholder("docs", TextUtils.link("Read the docs", URI.create("https://example.com/docs"))));
+
+String literal = TextUtils.escapeMiniMessage(userSuppliedText);
+```
+
+String placeholders are inserted as literal text, so user input cannot introduce MiniMessage tags. Use a
+component placeholder when the inserted value should preserve its own formatting and events. `link(...)` only
+accepts absolute HTTP or HTTPS URLs.
+
 ## Use helpers without Hexalon installed
 
 The helpers are also published separately as `me.gamingto12:hexalon-minecraft-api`. This artifact has no

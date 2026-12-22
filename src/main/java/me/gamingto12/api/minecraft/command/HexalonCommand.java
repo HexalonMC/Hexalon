@@ -3,7 +3,6 @@ package me.gamingto12.api.minecraft.command;
 import java.util.List;
 import java.util.Locale;
 
-import me.gamingto12.api.HexalonApi;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.ConsoleCommandSender;
@@ -25,7 +24,6 @@ import io.papermc.paper.command.brigadier.argument.resolvers.selector.PlayerSele
 import me.gamingto12.api.minecraft.command.annotation.CommandParameters;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
-import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 
 /**
@@ -170,13 +168,9 @@ public abstract class HexalonCommand<P extends Plugin>
                 logic.run(ctx);
                 return Command.SINGLE_SUCCESS;
             }
-            catch (CommandSyntaxException error)
+            catch (RuntimeException error)
             {
-                throw error;
-            }
-            catch (Throwable error)
-            {
-                msg(sender, "<red>Command execution error: <error>", Placeholder.unparsed("error", error.toString()));
+                msg(sender, "<red>An unexpected error occurred while executing this command.");
                 plugin.getSLF4JLogger().error("Command error in {}", getName(), error);
                 return 0;
             }

@@ -1,11 +1,14 @@
 package me.gamingto12.api.minecraft.helpers;
 
+import java.net.URI;
 import java.util.Objects;
 import java.util.regex.Pattern;
 
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.kyori.adventure.text.minimessage.tag.standard.StandardTags;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
@@ -52,6 +55,84 @@ public final class TextUtils
     public static Component mm(String format, TagResolver... resolvers)
     {
         return MINI_MESSAGE.deserialize(format, resolvers);
+    }
+
+    /**
+     * Creates a resolver that inserts the value as literal text, not MiniMessage markup.
+     *
+     * @param name placeholder name without angle brackets
+     * @param value untrusted or plain text value
+     * @return a resolver for use with {@link #mm(String, TagResolver...)}
+     * @throws NullPointerException if {@code name} or {@code value} is null
+     */
+    public static TagResolver placeholder(String name, String value)
+    {
+        return Placeholder.unparsed(
+                Objects.requireNonNull(name, "name"),
+                Objects.requireNonNull(value, "value"));
+    }
+
+    /**
+     * Creates a resolver that inserts a component, preserving its formatting and events.
+     *
+     * @param name placeholder name without angle brackets
+     * @param value component value
+     * @return a resolver for use with {@link #mm(String, TagResolver...)}
+     * @throws NullPointerException if {@code name} or {@code value} is null
+     */
+    public static TagResolver placeholder(String name, Component value)
+    {
+        return Placeholder.component(
+                Objects.requireNonNull(name, "name"),
+                Objects.requireNonNull(value, "value"));
+    }
+
+    /**
+     * Escapes MiniMessage tags so {@code text} can be safely included as literal text in a MiniMessage format.
+     *
+     * @param text text to escape
+     * @return escaped text
+     * @throws NullPointerException if {@code text} is null
+     */
+    public static String escapeMiniMessage(String text)
+    {
+        return MINI_MESSAGE.escapeTags(Objects.requireNonNull(text, "text"));
+    }
+
+    /**
+     * Creates a clickable component that opens an absolute HTTP or HTTPS URL.
+     *
+     * @param label visible link text
+     * @param target URL to open
+     * @return a component with an open-URL click event
+     * @throws NullPointerException if {@code label} or {@code target} is null
+     * @throws IllegalArgumentException if {@code target} is not an absolute HTTP or HTTPS URL with a host
+     */
+    public static Component link(String label, URI target)
+    {
+        return link(Component.text(Objects.requireNonNull(label, "label")), target);
+    }
+
+    /**
+     * Adds an open-URL click event to a component.
+     *
+     * @param label visible link component
+     * @param target URL to open
+     * @return the supplied component with an open-URL click event
+     * @throws NullPointerException if {@code label} or {@code target} is null
+     * @throws IllegalArgumentException if {@code target} is not an absolute HTTP or HTTPS URL with a host
+     */
+    public static Component link(Component label, URI target)
+    {
+        Objects.requireNonNull(label, "label");
+        Objects.requireNonNull(target, "target");
+
+        String scheme = target.getScheme();
+        if (!target.isAbsolute() || target.getHost() == null
+                || !("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)))
+            throw new IllegalArgumentException("Link target must be an absolute HTTP or HTTPS URL");
+
+        return label.clickEvent(ClickEvent.openUrl(target.toString()));
     }
 
     /**
