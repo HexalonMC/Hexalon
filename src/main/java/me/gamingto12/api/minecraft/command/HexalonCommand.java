@@ -3,6 +3,8 @@ package me.gamingto12.api.minecraft.command;
 import java.util.List;
 import java.util.Locale;
 
+import me.gamingto12.api.HexalonApi;
+import me.gamingto12.api.minecraft.helpers.TextUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.ConsoleCommandSender;
@@ -23,7 +25,6 @@ import io.papermc.paper.command.brigadier.Commands;
 import io.papermc.paper.command.brigadier.argument.resolvers.selector.PlayerSelectorArgumentResolver;
 import me.gamingto12.api.minecraft.command.annotation.CommandParameters;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 
 /**
@@ -50,15 +51,24 @@ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
  */
 public abstract class HexalonCommand<P extends Plugin>
 {
-    private static final MiniMessage MINI_MESSAGE = MiniMessage.miniMessage();
     protected static final String ADMIN_PERMISSION = "hexalon.admin";
 
     protected final String playersOnly = "<red>This command can only be executed in-game.";
     protected final String noPermission = "<red>You do not have permission to execute this command!";
     protected final String playerNotFound = "<gray>Could not find specified player";
 
-    /** The plugin that owns this command, typed as your plugin's main class. */
     protected final P plugin;
+    protected final HexalonApi api = HexalonApi.get();
+
+    protected HexalonApi api()
+    {
+        if (!HexalonApi.isAvailable() || api == null)
+        {
+            throw new IllegalStateException("This command has not bound to the Hexalon API");
+        }
+
+        return api;
+    }
 
     private final CommandParameters parameters;
 
@@ -220,12 +230,12 @@ public abstract class HexalonCommand<P extends Plugin>
 
     protected final void broadcast(String message, TagResolver... placeholders)
     {
-        broadcast(MINI_MESSAGE.deserialize(message, placeholders));
+        broadcast(TextUtils.mm(message, placeholders));
     }
 
     protected final void broadcast(String permission, String message, TagResolver... placeholders)
     {
-        broadcast(MINI_MESSAGE.deserialize(message, placeholders), permission);
+        broadcast(TextUtils.mm(message, placeholders), permission);
     }
 
     protected boolean isConsole(CommandSender sender)
