@@ -200,8 +200,12 @@ public final class DiscordChatRelay
         if (referenced.isEmpty())
             return Component.empty();
 
-        final String author = referenced.get().getAuthor().map(User::getUsername).orElse("Unknown");
-        return formatReplyContext(author, referenced.get().getContent(), settings);
+        final Message reply = referenced.get();
+        final String author = reply.getAuthor()
+                .map(User::getUsername)
+                .orElseGet(() -> reply.getData().author().username());
+
+        return formatReplyContext(author, reply.getContent(), settings);
     }
 
     static Component formatReplyContext(String author, String content, Settings.ReplyContext settings)
